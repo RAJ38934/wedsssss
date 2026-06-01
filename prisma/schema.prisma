@@ -1,0 +1,252 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum PropertyStatus {
+  READY_TO_MOVE
+  UNDER_CONSTRUCTION
+  NEW_LAUNCH
+  PRE_LAUNCH
+}
+
+enum PropertyCategory {
+  RESIDENTIAL_APARTMENT
+  RESIDENTIAL_VILLA
+  RESIDENTIAL_PLOT
+  COMMERCIAL_OFFICE
+  COMMERCIAL_SHOP
+  COMMERCIAL_SHOWROOM
+  FARMHOUSE
+  PLOT
+}
+
+enum UserRole {
+  ADMIN
+  AGENT
+  USER
+}
+
+enum LeadSource {
+  WEBSITE
+  WHATSAPP
+  PHONE
+  REFERRAL
+  SOCIAL_MEDIA
+  OTHER
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  VISIT_SCHEDULED
+  VISIT_DONE
+  INTERESTED
+  NEGOTIATION
+  BOOKED
+  CLOSED
+  LOST
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  phone         String?
+  role          UserRole  @default(USER)
+  emailVerified DateTime?
+  image         String?
+  passwordHash  String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  properties    Property[]
+  blogs         Blog[]
+  leads         Lead[]
+  inquiries     Inquiry[]
+}
+
+model Property {
+  id                  String           @id @default(cuid())
+  title               String
+  slug                String           @unique
+  description         String
+  shortDescription    String?
+  price               Float
+  originalPrice       Float?
+  priceUnit           String           @default("Total Price")
+  status              PropertyStatus   @default(UNDER_CONSTRUCTION)
+  category            PropertyCategory
+  bedrooms            Int?
+  bathrooms           Int?
+  balconies           Int?
+  totalArea           Float?
+  areaUnit            String           @default("sq. ft.")
+  carpetArea          Float?
+  superBuiltupArea    Float?
+  floorPlan           String?
+  possessionDate      DateTime?
+  reraNumber          String?
+  address             String
+  city                String           @default("Greater Noida")
+  locality            String?
+  pincode             String?
+  latitude            Float?
+  longitude           Float?
+  nearbyPlaces        String?
+  amenities           String           @default("[]")
+  images              String?
+  youtubeUrl          String?
+  virtualTourUrl      String?
+  featured            Boolean          @default(false)
+  published           Boolean          @default(false)
+  metaTitle           String?
+  metaDescription     String?
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+
+  userId              String
+  user                User             @relation(fields: [userId], references: [id])
+  inquiries           Inquiry[]
+  leadActivities      LeadActivity[]
+
+  @@index([status, city, category])
+  @@index([slug])
+}
+
+model Inquiry {
+  id          String     @id @default(cuid())
+  name        String
+  email       String?
+  phone       String
+  message     String?
+  source      LeadSource @default(WEBSITE)
+  visitDate   DateTime?
+  visitTime   String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  propertyId  String?
+  property    Property?  @relation(fields: [propertyId], references: [id])
+  userId      String?
+  user        User?      @relation(fields: [userId], references: [id])
+}
+
+model Lead {
+  id          String     @id @default(cuid())
+  name        String
+  email       String?
+  phone       String
+  message     String?
+  source      LeadSource @default(WEBSITE)
+  status      LeadStatus @default(NEW)
+  budget      Float?
+  propertyType String?
+  city        String     @default("Greater Noida")
+  notes       String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  userId      String?
+  user        User?      @relation(fields: [userId], references: [id])
+  activities  LeadActivity[]
+}
+
+model LeadActivity {
+  id          String     @id @default(cuid())
+  type        String
+  description String
+  notes       String?
+  createdAt   DateTime   @default(now())
+
+  leadId      String
+  lead        Lead       @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  propertyId  String?
+  property    Property?  @relation(fields: [propertyId], references: [id])
+}
+
+model Blog {
+  id            String   @id @default(cuid())
+  title         String
+  slug          String   @unique
+  excerpt       String?
+  content       String
+  coverImage    String?
+  category      String?
+  tags          String   @default("[]")
+  published     Boolean  @default(false)
+  featured      Boolean  @default(false)
+  readTime      Int?
+  metaTitle     String?
+  metaDescription String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+
+  @@index([slug, published])
+}
+
+enum TestimonialRating {
+  ONE
+  TWO
+  THREE
+  FOUR
+  FIVE
+}
+
+model Testimonial {
+  id        String            @id @default(cuid())
+  name      String
+  location  String?
+  content   String
+  rating    TestimonialRating @default(FIVE)
+  avatar    String?
+  featured  Boolean           @default(false)
+  propertyType String?
+  createdAt DateTime          @default(now())
+}
+
+model Location {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  image       String?
+  city        String   @default("Greater Noida")
+  propertyCount Int    @default(0)
+  latitude    Float?
+  longitude   Float?
+  metaTitle   String?
+  metaDescription String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  subject   String?
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model SiteSetting {
+  id    String @id @default("default")
+  data  String
+}
+
+model Subscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
